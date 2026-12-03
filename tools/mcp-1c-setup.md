@@ -199,12 +199,38 @@ Invoke-WebRequest "$base/query" -Method Post -Body ([Text.Encoding]::UTF8.GetByt
 
 ---
 
-## 7. Подключить как MCP-сервер
+## 7. Подключить как MCP-сервер (в JSON текущей среды)
 
-Подключить MCP сервер к текущей среде (claudeCode, dsh, cursor)
-В зависимости от среды инструкции разные, поэтому тут не описаны
+Сервер прописывается в JSON-конфигурацию той среды, в которой работает агент. Файл и корневой ключ зависят от среды; имя сервера даёт префикс инструментов (`1c` → `mcp__1c__*`):
 
-**Kilo (CLI / VS Code)** — проект `kilo.json`, имя сервера даёт префикс инструментов (`1c` → `mcp__1c__*`):
+| Среда | Файл в корне проекта | Корневой ключ |
+|-------|----------------------|---------------|
+| Kilo (CLI / VS Code) | `kilo.json` | `mcp` |
+| Claude Code | `.mcp.json` | `mcpServers` |
+| Cursor | `.cursor\mcp.json` | `mcpServers` |
+| VS Code (Copilot) | `.vscode\mcp.json` | `servers` |
+
+Определить среду и существующий конфиг:
+
+```powershell
+$root = '<корень проекта>'
+@(
+  @{ Env='Kilo';        File=Join-Path $root 'kilo.json';        Key='mcp' },
+  @{ Env='Claude Code'; File=Join-Path $root '.mcp.json';        Key='mcpServers' },
+  @{ Env='Cursor';      File=Join-Path $root '.cursor\mcp.json'; Key='mcpServers' },
+  @{ Env='VS Code';     File=Join-Path $root '.vscode\mcp.json'; Key='servers' }
+) | Where-Object { Test-Path $_.File } | Format-Table Env, File, Key
+```
+
+Правила:
+
+- **Добавлять, не заменять.** Слить запись `1c` в существующий JSON, сохранив остальные серверы и настройки. Если файла нет — создать с минимальной структурой.
+- Если ни один файл не найден или найдено несколько — уточнить у пользователя среду; не создавать конфиги всех сред сразу.
+- `kilo.json` допускает комментарии (JSONC). Такой файл править вручную/редактором: `ConvertFrom-Json` + запись обратно удалит комментарии.
+- В JSON обратные слэши экранируются (`\\`); путь к бинарнику — из шага 2, адрес — из шага 6.
+- После правки конфига инструменты появляются только в новом сеансе/ходе агента.
+
+**Kilo** — `kilo.json`, ключ `mcp`:
 
 ```jsonc
 {
@@ -217,6 +243,47 @@ Invoke-WebRequest "$base/query" -Method Post -Body ([Text.Encoding]::UTF8.GetByt
         "--base", "<webUrl>/hs/mcp-1c"
       ],
       "enabled": true
+    }
+  }
+}
+```
+
+**Claude Code** — `.mcp.json`, ключ `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "1c": {
+      "type": "stdio",
+      "command": "<проект>\\tools\\mcp-1c\\mcp-1c-windows-amd64.exe",
+      "args": ["--base", "<webUrl>/hs/mcp-1c"]
+    }
+  }
+}
+```
+
+**Cursor** — `.cursor\mcp.json`, ключ `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "1c": {
+      "command": "<проект>\\tools\\mcp-1c\\mcp-1c-windows-amd64.exe",
+      "args": ["--base", "<webUrl>/hs/mcp-1c"]
+    }
+  }
+}
+```
+
+**VS Code (Copilot)** — `.vscode\mcp.json`, ключ `servers`:
+
+```json
+{
+  "servers": {
+    "1c": {
+      "type": "stdio",
+      "command": "<проект>\\tools\\mcp-1c\\mcp-1c-windows-amd64.exe",
+      "args": ["--base", "<webUrl>/hs/mcp-1c"]
     }
   }
 }
@@ -253,8 +320,8 @@ Invoke-WebRequest "$base/query" -Method Post -Body ([Text.Encoding]::UTF8.GetByt
 - [ ] vrd разрешает сервисы расширений, Apache перезапущен
 - [ ] `GET .../hs/mcp-1c/version` отвечает
 - [ ] `POST .../hs/mcp-1c/query` возвращает строки
-- [ ] бандл установлен (`application: applied`)
-- [ ] инструменты `mcp__1c__*` вызваны в новом ходе
+- [ ] сервер `1c` добавлен в JSON-конфиг текущей среды (шаг 7), остальные серверы сохранены
+- [ ] инструменты `mcp__1c__*` вызваны в новом ходе/сеансе
 
 ---
 
