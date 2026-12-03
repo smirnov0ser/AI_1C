@@ -1,5 +1,11 @@
 # 1C artifacts / build output
 
+# содержимое каталогов игнорируется, README.md сохраняется
+/build/*
+!/build/README.md
+/TASKS/*
+!/TASKS/README.md
+
 # editor / OS
 .vscode/
 Thumbs.db
