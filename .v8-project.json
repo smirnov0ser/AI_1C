@@ -9,10 +9,20 @@
       "password": "",
       "configSrc": "src\\cf",
       "webUrl": "http://localhost:8081/ConfigName",
+	    "repository": {
+        "path": "\\\\srv01\\repo\\MyApp",
+        "user": "",
+        "password": ""
+      },
       "extensions": [
         {
           "name": "",
-          "src": "src\\cfe\\NAME"
+          "src": "src\\cfe\\NAME",
+		    "repository": {
+			    "path": "\\\\srv01\\repo\\MyApp",
+			    "user": "",
+			    "password": ""
+		      }
         }
       ]
     }

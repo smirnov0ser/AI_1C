@@ -1,6 +1,4 @@
 # 1C artifacts / build output
-/build/
-/TASKS/
 
 # editor / OS
 .vscode/
